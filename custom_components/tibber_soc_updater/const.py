@@ -36,19 +36,18 @@ query GetVehicle($homeId: ID!) {
 """
 
 QUERY_GET_CONNECTED_VEHICLE = """
-query GetConnectedVehicle($homeId: ID!) {
+{
     me {
-        home(id: $homeId) {
+        homes {
             id
-            vehicles {
+            electricVehicles {
                 id
-                batteryLevel
-                range
-                connected
-                charging
-                chargingPower
-                name
-                model
+                shortName
+                lastSeen
+                battery {
+                    percent
+                    isCharging
+                }
             }
         }
     }
@@ -63,4 +62,53 @@ mutation SetVehicleSettings($vehicleId: String!, $homeId: String!, $settings: [S
         }
     }
 }
-""" 
+"""
+
+# Query to get available vehicles for a charger
+QUERY_GET_VEHICLES_FOR_CHARGER = """
+query GetVehiclesForCharger($homeId: String!, $chargerId: String!) {
+    me {
+        home(id: $homeId) {
+            vehicleChargers {
+                id
+                name
+                vehicles {
+                    id
+                    name
+                    isPreferred
+                }
+            }
+        }
+    }
+}
+"""
+
+# Mutation to set preferred vehicle for a charger
+MUTATION_SET_VEHICLE_CHARGER_SETTINGS = """
+mutation SetVehicleChargerSettings($homeId: String!, $chargerId: String!, $settings: [SettingsItemInput!]) {
+    me {
+        home(id: $homeId) {
+            setVehicleChargerSettings(id: $chargerId, homeId: $homeId, settings: $settings) {
+                __typename
+            }
+        }
+    }
+}
+"""
+
+QUERY_HOMES = "query { me { homes { id } } }"
+
+QUERY_MY_VEHICLES = """
+{
+    me {
+        myVehicles {
+            vehicles {
+                id
+                title
+            }
+        }
+    }
+}
+"""
+
+QUERY_GIZMOS = "{ me { homes { id gizmos { ... on Gizmo { id type title } } } } }"

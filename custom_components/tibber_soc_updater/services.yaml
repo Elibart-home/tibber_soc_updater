@@ -1,22 +1,12 @@
 set_vehicle_soc:
   name: Set Vehicle State of Charge
-  description: Set the state of charge (SoC) for a vehicle
+  description: >-
+    Zet de SoC van een voertuig in Tibber. Zonder vehicle_id wordt het voertuig
+    automatisch bepaald: de enige auto, anders de voorkeursauto van de lader.
   fields:
-    vehicle_id:
-      name: Vehicle ID
-      description: The ID of the vehicle to update
-      required: true
-      selector:
-        text:
-    home_id:
-      name: Home ID
-      description: The ID of the home where the vehicle is registered
-      required: true
-      selector:
-        text:
     battery_level:
       name: Battery Level
-      description: The battery level to set (0-100)
+      description: Batterijniveau (0-100)
       required: true
       selector:
         number:
@@ -24,14 +14,80 @@ set_vehicle_soc:
           max: 100
           step: 1
           unit_of_measurement: "%"
+    vehicle_name:
+      name: Vehicle Name
+      description: Naam van het voertuig zoals in de Tibber-app (optioneel)
+      required: false
+      selector:
+        text:
+    vehicle_id:
+      name: Vehicle ID
+      description: ID van het voertuig (optioneel, heeft voorrang op de naam)
+      required: false
+      selector:
+        text:
+    charger_id:
+      name: Charger ID
+      description: Lader waarvan de voorkeursauto gebruikt wordt (optioneel)
+      required: false
+      selector:
+        text:
+    home_id:
+      name: Home ID
+      description: Home ID (optioneel bij één home)
+      required: false
+      selector:
+        text:
 
 get_connected_vehicle:
   name: Get Connected Vehicle
-  description: Get information about the currently connected vehicle
+  description: Geeft de voertuigen van een home terug, inclusief SoC en laadstatus.
   fields:
     home_id:
       name: Home ID
-      description: The ID of the home to check for connected vehicles
-      required: true
+      description: Home ID (optioneel bij één home)
+      required: false
       selector:
-        text: 
+        text:
+
+get_chargers_and_vehicles:
+  name: Get Chargers and Vehicles
+  description: Geeft alle laders met hun voertuigen en de voorkeursauto terug.
+  fields:
+    home_id:
+      name: Home ID
+      description: Home ID (optioneel bij één home)
+      required: false
+      selector:
+        text:
+
+set_preferred_vehicle:
+  name: Set Preferred Vehicle
+  description: >-
+    Kies welke auto de lader gebruikt. Geef vehicle_name of vehicle_id op.
+    Bij één lader en één home zijn de overige velden niet nodig.
+  fields:
+    vehicle_name:
+      name: Vehicle Name
+      description: Naam van het voertuig (alternatief voor vehicle_id)
+      required: false
+      selector:
+        text:
+    vehicle_id:
+      name: Vehicle ID
+      description: ID van het voertuig (alternatief voor vehicle_name)
+      required: false
+      selector:
+        text:
+    charger_id:
+      name: Charger ID
+      description: Lader (optioneel bij één lader)
+      required: false
+      selector:
+        text:
+    home_id:
+      name: Home ID
+      description: Home ID (optioneel bij één home)
+      required: false
+      selector:
+        text:

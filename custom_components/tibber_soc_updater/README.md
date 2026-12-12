@@ -1,135 +1,171 @@
-# Tibber GraphAPI Integration for Home Assistant
+# Tibber SOC Updater voor Home Assistant
 
-Deze custom component voor Home Assistant maakt directe verbinding met de Tibber GraphAPI mogelijk, specifiek gericht op het uitlezen en besturen van elektrische voertuigen. De integratie gebruikt directe authenticatie met je Tibber account, onafhankelijk van de officiële Tibber integratie.
+Met deze integratie stel je de acculading (SoC) van een handmatig toegevoegde auto in Tibber in en wissel je welke auto je Tibber-lader gebruikt. Het is bedoeld voor auto's die Tibber niet zelf kan uitlezen.
 
-## Functionaliteiten
+De integratie gebruikt de interne API van de Tibber-app met je eigen Tibber-account. Ze staat los van de officiële Tibber-integratie van Home Assistant en is niet officieel. Tibber kan de API zonder aankondiging wijzigen.
 
-- Direct verbinding met Tibber GraphAPI via username/password authenticatie
-- Automatische token vernieuwing
-- Real-time voertuig informatie:
-  - Batterijniveau (%)
-  - Bereik (km)
-  - Laadvermogen (kW)
-  - Laadstatus
-  - Verbindingsstatus
-- Mogelijkheid om SoC (State of Charge) handmatig in te stellen
-- Ondersteuning voor meerdere voertuigen
+## Wat kan het
+
+- `set_vehicle_soc`: de SoC van een auto in Tibber instellen.
+- `get_connected_vehicle`: de auto's van je home opvragen.
+- `get_chargers_and_vehicles`: de laders van je home opvragen, met hun `charger_id`.
+- `set_preferred_vehicle`: kiezen welke auto de lader gebruikt.
 
 ## Installatie
 
-### HACS (aanbevolen)
-1. Open HACS in Home Assistant
-2. Ga naar "Integraties"
-3. Klik op de drie puntjes rechtsboven en kies "Custom repositories"
-4. Voeg deze repository URL toe: `https://github.com/Elibart-home/ha-tibber-graphapi`
-5. Kies categorie "Integratie"
-6. Installeer de "Tibber GraphAPI" integratie
-7. Herstart Home Assistant
+### Via de Marketplace (HACS)
 
-### Handmatige installatie
-1. Download de laatste release van deze repository
-2. Kopieer de map `custom_components/tibber_graphapi` naar je Home Assistant config directory
-3. Herstart Home Assistant
+1. Open de Marketplace in Home Assistant en voeg deze repository toe:
+   `https://github.com/Elibart-home/tibber_soc_updater`
+2. Installeer **Tibber SOC Updater**.
+3. Herstart Home Assistant.
 
-## Configuratie
+### Handmatig
 
-1. Ga naar Configuratie > Integraties
-2. Klik op "Integratie toevoegen"
-3. Zoek naar "Tibber GraphAPI"
-4. Vul de volgende gegevens in:
-   - Tibber gebruikersnaam (e-mail)
-   - Tibber wachtwoord
-   - Voertuig index (optioneel, standaard 0)
-   - Update interval (optioneel, standaard 60 seconden)
+1. Download de laatste release.
+2. Kopieer de map `custom_components/tibber_soc_updater` naar de map `config/custom_components/` van Home Assistant.
+3. Herstart Home Assistant.
 
-## Sensoren
+## Instellen
 
-De integratie maakt drie sensoren aan:
+1. Ga naar **Instellingen > Apparaten & diensten > Integratie toevoegen**.
+2. Zoek **Tibber SOC Updater**.
+3. Vul het e-mailadres en wachtwoord van je Tibber-account in.
 
-1. **Vehicle Battery Level**
-   - Type: Percentage
-   - Attributen: charging, connected
-   - Eenheid: %
+## Je ID's opzoeken
 
-2. **Vehicle Range**
-   - Type: Afstand
-   - Eenheid: km
+Je hebt meestal geen ID's nodig. Heb je maar één home, één lader en één auto, dan vindt de integratie ze zelf. Heb je meer dan één auto, geef dan een `vehicle_name` of `vehicle_id` mee.
 
-3. **Vehicle Charging Power**
-   - Type: Vermogen
-   - Attributen: charging, connected
-   - Eenheid: kW
+### Auto's en laders in Home Assistant
 
-## Services
+1. Ga naar **Ontwikkelaarstools > Acties**.
+2. Voer `tibber_soc_updater.get_connected_vehicle` uit voor je auto's, of `tibber_soc_updater.get_chargers_and_vehicles` voor je laders.
+3. Het antwoord bevat `home_id`, `vehicles` (met `id` en `name`) of `chargers` (met `id` en `name`).
 
-### Set Vehicle State of Charge
+Voorbeeld van een antwoord:
 
-Met deze service kun je de SoC (State of Charge) van je voertuig instellen in Tibber.
-
-Service: `tibber_graphapi.set_vehicle_soc`
-
-Parameters:
-- `vehicle_id`: ID van het voertuig (verplicht)
-- `home_id`: ID van je Tibber home (verplicht)
-- `battery_level`: Batterijniveau 0-100 (verplicht)
-
-Voorbeeld voor gebruik in een automatisering:
 ```yaml
-service: tibber_graphapi.set_vehicle_soc
-data:
-  vehicle_id: "jouw-vehicle-id"
-  home_id: "jouw-home-id"
-  battery_level: 80
+home_id: 00000000-0000-0000-0000-000000000000
+chargers:
+  - id: 11111111-1111-1111-1111-111111111111
+    name: GPN000000
 ```
 
-De vehicle_id en home_id kun je vinden in de attributen van de batterij sensor na installatie.
+### Via PowerShell
 
-## Bekende Beperkingen
+Als je liever een script gebruikt, draai dan `getIDs.ps1` uit deze repository. Vul bovenaan `$Email` en `$Password` in. Het script toont je `home_id`, je auto's en je laders (`charger_id`). Dit werkt voor elke lader die Tibber in de app toont.
 
-- Tibber GraphAPI update SoC en bereik alleen als het voertuig verbonden en aan het laden is
-- Waarden updaten mogelijk niet direct bij laden op andere locaties
-- EVCC laadstatus codes zijn geschat vanwege inconsistente API data
+Zet je wachtwoord nooit in een bestand dat je deelt of publiceert.
 
-## Probleemoplossing
+## Acties
 
-### Veelvoorkomende problemen
+### set_vehicle_soc
 
-1. **Authenticatie fout**
-   - Controleer of je gebruikersnaam en wachtwoord correct zijn
-   - Zorg dat je account actief is en toegang heeft tot een voertuig
+Stelt de SoC van een auto in.
 
-2. **Geen data updates**
-   - Controleer of je voertuig correct is gekoppeld in de Tibber app
-   - Verifieer of de voertuig index correct is als je meerdere voertuigen hebt
+| Veld | Verplicht | Uitleg |
+|---|---|---|
+| `battery_level` | ja | Percentage, 0 tot 100 |
+| `vehicle_name` | nee | Naam van de auto zoals in de Tibber-app, mag een deel van de naam zijn |
+| `vehicle_id` | nee | ID van de auto, heeft voorrang op de naam |
+| `home_id` | nee | Nodig als je meerdere homes hebt |
 
-3. **Service werkt niet**
-   - Controleer of je de juiste vehicle_id en home_id gebruikt
-   - Kijk in de Home Assistant logs voor specifieke foutmeldingen
+Heb je één auto, dan kies je die automatisch. Heb je er meer, geef dan `vehicle_name` of `vehicle_id` op.
 
-### Debug Logging
+```yaml
+action: tibber_soc_updater.set_vehicle_soc
+data:
+  battery_level: 80
+  vehicle_name: "Chevrolet"
+```
 
-Om debug logging in te schakelen, voeg het volgende toe aan je `configuration.yaml`:
+### get_connected_vehicle
+
+Geeft de auto's van je home terug. Heb je meerdere homes, geef dan `home_id` op. De SoC en laadstatus zijn alleen gevuld voor auto's die Tibber zelf uitleest.
+
+```yaml
+action: tibber_soc_updater.get_connected_vehicle
+data: {}
+```
+
+### get_chargers_and_vehicles
+
+Geeft de laders van je home terug, met `id` en `name`.
+
+```yaml
+action: tibber_soc_updater.get_chargers_and_vehicles
+data: {}
+```
+
+### set_preferred_vehicle
+
+Kiest welke auto de lader gebruikt.
+
+| Veld | Verplicht | Uitleg |
+|---|---|---|
+| `vehicle_name` of `vehicle_id` | ja, één van beide | De auto die de lader moet gebruiken |
+| `charger_id` | nee | Nodig als je meerdere laders hebt |
+| `home_id` | nee | Nodig als je meerdere homes hebt |
+
+```yaml
+action: tibber_soc_updater.set_preferred_vehicle
+data:
+  vehicle_name: "Chevrolet"
+```
+
+Tibber verwerkt de wissel pas na ongeveer 20 seconden.
+
+## Voorbeeld: automatisering
+
+```yaml
+automation:
+  - alias: "Tibber: SoC bijwerken"
+    triggers:
+      - trigger: state
+        entity_id: sensor.mijn_auto_batterij
+    actions:
+      - action: tibber_soc_updater.set_vehicle_soc
+        data:
+          battery_level: "{{ states('sensor.mijn_auto_batterij') | int }}"
+          vehicle_name: "Chevrolet"
+```
+
+## Beperkingen
+
+- De integratie maakt geen sensoren of entiteiten aan. Ze biedt alleen acties.
+- De SoC kun je alleen instellen voor handmatig toegevoegde auto's.
+- Auto's die Tibber via de fabrikant uitleest, behoeven deze integratie niet.
+- De interne API is niet gedocumenteerd en kan veranderen.
+
+## Problemen oplossen
+
+**De acties ontbreken.** Herstart Home Assistant volledig en kijk in **Instellingen > Systeem > Logboeken** naar meldingen van `tibber_soc_updater`.
+
+**Inloggen mislukt.** Controleer je e-mail en wachtwoord in de Tibber-app. De integratie probeert het opnieuw als Tibber tijdelijk niet bereikbaar is.
+
+**"Meerdere homes gevonden".** Geef `home_id` op. Die staat in het antwoord van `get_connected_vehicle`.
+
+**"Kan voertuig niet automatisch bepalen".** Geef `vehicle_name` of `vehicle_id` op.
+
+**"Voertuig wisselen mislukt".** Controleer de `charger_id` of laat hem weg als je één lader hebt. Vraag hem anders op met `get_chargers_and_vehicles`. Ook een ongeldige `vehicle_id` kan deze fout geven.
+
+### Debuglogging
 
 ```yaml
 logger:
   default: info
   logs:
-    custom_components.tibber_graphapi: debug
+    custom_components.tibber_soc_updater: debug
 ```
 
 ## Bijdragen
 
-Bijdragen zijn welkom! Als je een bug vindt of een verbetering wilt voorstellen:
-
-1. Open een issue op de [GitHub repository](https://github.com/Elibart-home/ha-tibber-graphapi/issues)
-2. Fork de repository
-3. Maak je wijzigingen
-4. Dien een Pull Request in
+Meld bugs en verbeteringen via een issue op de [GitHub-repository](https://github.com/Elibart-home/tibber_soc_updater/issues) of dien een pull request in.
 
 ## Licentie
 
-Deze integratie is gelicenseerd onder de Apache License 2.0. Zie het LICENSE bestand voor details.
+Apache License 2.0. Zie het bestand LICENSE.
 
 ## Disclaimer
 
-Deze integratie is niet officieel en wordt niet ondersteund door Tibber. Gebruik op eigen risico. 
+Deze integratie is niet officieel en wordt niet ondersteund door Tibber. Gebruik op eigen risico.
